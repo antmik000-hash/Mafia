@@ -1,21 +1,45 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Мафия</title><script src="https://telegram.org/js/telegram-web-app.js"></script>
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Мафия</title><script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-body{margin:0;background:#121317;color:#cfd2d8;font:15px Georgia,serif;padding:env(safe-area-inset-top) 10px 20px;max-width:480px;margin:auto}
-body:before{content:"";position:fixed;inset:-40px;pointer-events:none;opacity:.13;background:repeating-linear-gradient(105deg,transparent 0 23px,#9ab 23px 24px,transparent 24px 61px);animation:rain .5s linear infinite}
-@keyframes rain{to{transform:translate(-9px,34px)}}
-h1{color:#b99a5b;text-align:center;font-weight:400;font-size:34px;margin:14px}
-button,input{font:inherit;padding:11px;margin:4px 0;border:1px solid #b99a5b66;border-radius:3px;background:#5a1822;color:#eee;min-height:44px}
-input{background:#1d1f25}.w{width:100%;box-sizing:border-box}
-svg{width:100%;display:block;transition:filter 2s}.night svg{filter:brightness(.55) hue-rotate(20deg) saturate(.6)}
-.p{cursor:pointer}.body{animation:br 3.5s ease-in-out infinite}@keyframes br{50%{transform:translateY(-1.5px)}}
+*{box-sizing:border-box;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}input{user-select:text}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:linear-gradient(#0b1024,#241329 55%,#09070b);color:#e8e4ee;font:15px Georgia,serif;transition:background 1s}
+#city,#rain,#fog{position:fixed;inset:0;pointer-events:none}#city{width:100%;height:100%}
+#rain{inset:-60px;opacity:.16;background:repeating-linear-gradient(105deg,transparent 0 27px,#bcd 27px 28px,transparent 28px 67px);animation:rain .45s linear infinite}@keyframes rain{to{transform:translate(-11px,41px)}}
+#fog{background:radial-gradient(50% 18% at 30% 65%,#8a7fa033,transparent),radial-gradient(60% 15% at 75% 45%,#8a7fa022,transparent);animation:fog 9s ease-in-out infinite alternate}@keyframes fog{to{transform:translateX(40px)}}
+main{position:relative;height:100%;max-width:480px;margin:auto;padding:calc(env(safe-area-inset-top) + var(--tg-content-safe-area-inset-top,0px) + var(--tg-safe-area-inset-top,0px) + 8px) 10px calc(env(safe-area-inset-bottom) + 8px);display:flex;flex-direction:column}
+.g,button,input{background:linear-gradient(135deg,#ffffff26,#ffffff08 45%,#ffffff14);-webkit-backdrop-filter:blur(16px) saturate(1.8);backdrop-filter:blur(16px) saturate(1.8);border:1px solid #ffffff2b;box-shadow:inset 0 1px 1px #ffffff66,inset 0 -8px 16px #ffffff0a,0 8px 24px #0008;border-radius:22px;color:inherit;font:inherit}
+button{padding:11px 16px;min-height:44px;transition:transform .15s}button:active{transform:scale(.93)}.hot{background:linear-gradient(135deg,#c23a4ccc,#5a1224cc)}
+input{padding:11px 16px;min-width:0;width:100%}
+#menu{margin:auto 0;padding:24px;display:flex;flex-direction:column;gap:12px}h1{margin:0;text-align:center;font-size:48px;font-weight:400;color:#e2c27d;text-shadow:0 0 24px #c23a4c}
+#game{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px}#game[hidden],#menu[hidden]{display:none}
+#head{padding:10px 18px;display:flex;justify-content:space-between;font-size:19px;color:#e2c27d}
+#table{flex:1;min-height:0;width:100%;transition:filter 2s}.night #table{filter:brightness(.62) saturate(.7) drop-shadow(0 0 12px #35509a)}
+#info{padding:8px 14px;font-size:13px}#btns{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+#log{height:66px;overflow-y:auto;padding:6px 14px;font-size:13px;touch-action:pan-y}.s{color:#e2c27d}.row{display:flex;gap:6px}
+#err{color:#ff8b8b;text-align:center}
+.p{cursor:pointer}.b{animation:br 3.4s ease-in-out infinite}@keyframes br{50%{transform:translateY(-2px)}}
+.hd{animation:hd 6s ease-in-out infinite}@keyframes hd{30%{transform:rotate(3deg)}70%{transform:rotate(-3deg)}}
 .eye{transform-box:fill-box;transform-origin:center;animation:bl 4.5s infinite;transition:transform 1.5s}@keyframes bl{96%{transform:scaleY(.1)}}
-.night .eye{animation:none;transform:scaleY(.08)}.dead{opacity:.3;filter:grayscale(1)}
-#log{height:150px;overflow:auto;background:#0d0e11cc;padding:8px;margin:6px 0;position:relative}.s{color:#b99a5b}
-#err{color:#ff7b7b;min-height:20px;position:relative}main{position:relative}
-</style><main><h1>Мафия</h1><div id="menu"><input id="name" class="w" placeholder="Ваше имя" maxlength="16"><button class="w" onclick="send('create')">Создать комнату</button><input id="code" class="w" inputmode="numeric" placeholder="Код комнаты"><button class="w" onclick="send('join',{code:code.value})">Войти по коду</button></div>
-<div id="game" hidden><div id="head"></div><svg id="table" viewBox="0 0 360 390"></svg><div id="info"></div><div id="btns"></div><div id="log"></div><input id="msg" placeholder="Сообщение" style="width:70%"> <button onclick="send('chat',{text:msg.value});msg.value=''">Отправить</button></div><div id="err"></div></main>
+.night .eye{animation:none;transform:scaleY(.08)}.dead{opacity:.35;filter:grayscale(1)}
+.ring{animation:ring 1s infinite alternate}@keyframes ring{to{opacity:.3}}
+#fx{position:fixed;inset:0;z-index:9;display:none;flex-direction:column;align-items:center;justify-content:center;background:#05030ae0;text-align:center;font-size:26px;color:#e2c27d;animation:in .3s}
+#fx svg{width:250px;height:250px;overflow:visible}@keyframes in{from{opacity:0}}
+.kill .v{animation:fall 1.3s .9s forwards}@keyframes fall{to{transform:translateY(46px) rotate(78deg);opacity:.25;filter:grayscale(1)}}
+.kill .fl{animation:fl .5s .7s both}@keyframes fl{0%,100%{opacity:0}30%{opacity:.85}}
+.kill .gh{animation:gh 1.8s 1.3s both}@keyframes gh{0%{opacity:0}40%{opacity:.8}100%{opacity:0;transform:translateY(-110px)}}
+.exile .bar{animation:bar .6s .6s both cubic-bezier(.3,1.5,.5,1)}@keyframes bar{from{transform:translateY(-260px)}}
+.exile .v{animation:away 1s 2.1s forwards}@keyframes away{to{transform:scale(.3);opacity:0}}
+.safe .halo,.skip .halo{animation:halo 1.4s infinite alternate}@keyframes halo{to{opacity:.25}}
+@media(prefers-reduced-motion:reduce){#rain,#fog,.b,.hd{animation:none}}
+</style><svg id="city" viewBox="0 0 360 700" preserveAspectRatio="xMidYMax slice"></svg><div id="fog"></div><div id="rain"></div>
+<main><div id="menu" class="g"><h1>Мафия</h1><input id="name" placeholder="Ваше имя" maxlength="16"><button class="hot" onclick="send('create')">Создать комнату</button><input id="code" inputmode="numeric" placeholder="Код комнаты"><button onclick="send('join',{code:code.value})">Войти по коду</button></div>
+<div id="game" hidden><div id="head" class="g"></div><svg id="table" viewBox="0 0 360 400"></svg><div id="info" class="g"></div><div id="btns"></div><div id="log" class="g"></div><div class="row"><input id="msg" placeholder="Сообщение" maxlength="200"><button onclick="send('chat',{text:msg.value});msg.value=''">➤</button></div></div><div id="err"></div></main><div id="fx"></div>
 <script>
-const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();
+const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();try{tg.disableVerticalSwipes()}catch{}
+['gesturestart','gesturechange','dblclick'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('touchmove',e=>{if(e.touches.length>1||!e.target.closest('#log'))e.preventDefault()},{passive:false});
+let w='';for(let i=0,x=0;x<360;i++){const bw=34+i*13%30,bh=120+i*89%230;w+=`<rect x="${x}" y="${700-bh}" width="${bw-3}" height="${bh}" fill="#0a0912"/>`;for(let a=8;a<bw-10;a+=11)for(let b=12;b<bh-20;b+=19)if((a*7+b*3+i)%5<2)w+=`<rect x="${x+a}" y="${700-bh+b}" width="4" height="7" fill="${i%3?'#e2b566':'#c2486a'}" opacity=".45"/>`;x+=bw}
+document.getElementById('city').innerHTML='<circle cx="290" cy="90" r="34" fill="#e8e0c8" opacity=".5"/>'+w;
 let token,S,last,ac,mute=false;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 async function post(path,body){const r=await fetch(path,{method:'POST',body:JSON.stringify(body)}),j=await r.json();if(!r.ok)throw Error(j.error);return j}
@@ -23,24 +47,38 @@ async function login(){if(token)return;token=(await post('/login',{initData:tg?.
  new EventSource('/events?t='+token).onmessage=e=>draw(JSON.parse(e.data))}
 async function send(type,x={}){try{err.textContent='';ac=ac||new AudioContext();await login();await post('/api',{token,type,...x});if(type==='leave'){game.hidden=true;menu.hidden=false}}catch(e){err.textContent=e.message;if(/Сессия/.test(e.message))token=null}}
 function beep(f){if(mute||!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(.15,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+1.2);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+1.2)}
-function person(p,i,n){const a=i/n*6.283+1.571,x=180+138*Math.cos(a),y=190+148*Math.sin(a),h=i*67%360,k=n>12?.72:1,hair=['#2b1d18','#8a6a3a','#111','#6b6f78','#6e2a1c'][i%5],skin=['#e4b897','#c99272','#f0cbb0','#8d5b43'][i%4];
- return `<g class="p ${p.alive?'':'dead'}" transform="translate(${x} ${y}) scale(${k})" onclick="send('act',{target:'${p.id}'})"><g class="body" style="animation-delay:-${i*.6}s">
- ${S.me.choice===p.id?'<circle r="36" fill="none" stroke="#e0353f" stroke-width="2"/>':''}
- <path d="M-27 30Q-24 4 0 4T27 30Z" fill="hsl(${h} 22% 27%)"/><path d="M-7 6L0 22L7 6Z" fill="#ddd"/>
- <ellipse cy="-11" rx="14" ry="17" fill="${skin}"/><path d="M-15 -12Q-17 -33 2 -30T15 -11Q6 -23 -15 -12" fill="${hair}"/>
- ${i%3==1?'<path d="M-22 -23H22L12 -26L9 -37H-9L-12 -26Z" fill="#17181d"/>':''}
- <ellipse class="eye" cx="-5" cy="-12" rx="2.3" ry="2" fill="#181818"/><ellipse class="eye" cx="5" cy="-12" rx="2.3" ry="2" fill="#181818"/><path d="M-4 -2Q0 ${p.alive?1:-4} 4 -2" stroke="#5a2a25" fill="none"/></g>
- <text y="43" text-anchor="middle" font-size="11" fill="#eee">${esc(p.name)}${p.ready&&S.phase==='lobby'?' ✓':''}</text>
- ${p.role?`<text y="55" text-anchor="middle" font-size="9" fill="#b99a5b">${p.role}</text>`:''}
- ${p.votes?`<circle cx="23" cy="-23" r="10" fill="#8d1f2d"/><text x="23" y="-19" text-anchor="middle" fill="#fff" font-size="12">${p.votes}</text>`:''}</g>`}
+function bust(i){const skin=['#f1c7a8','#d9a07c','#f6d5bf','#9a6348'][i%4],hair=['#2b1a14','#b9843f','#14121a','#8d9099','#8a2f1c'][i%5],h=(i*67+340)%360,st=i%4;
+ const back=st===1?`<path d="M-19 -18Q-26 14 -13 16H13Q26 14 19 -18Z" fill="${hair}"/>`:st===3?`<circle cy="-33" r="8" fill="${hair}"/>`:'';
+ return `<path d="M-31 34Q-31 6 -10 2H10Q31 6 31 34Z" fill="hsl(${h} 38% 30%)"/><path d="M-10 2L0 26L10 2Z" fill="#eee6dc"/><path d="M-3 8H3L5 22L0 28L-5 22Z" fill="${i%2?'#a32638':'#1b1b24'}"/><path d="M-10 2L-16 14L-3 27ZM10 2L16 14L3 27Z" fill="hsl(${h} 40% 19%)"/><path d="M-24 34V20M24 34V20" stroke="#0005"/>
+ <g class="hd" style="animation-delay:-${i*.9}s">${back}<rect x="-5" y="-4" width="10" height="10" fill="${skin}"/><ellipse cy="-15" rx="15" ry="18" fill="${skin}"/><ellipse cx="5" cy="-12" rx="9" ry="14" fill="#0000000d"/>
+ <path d="M-16 -15Q-19 -37 2 -35Q19 -33 16 -13Q11 -28 ${st===2?-13:4} -26Q-8 -22 -16 -15" fill="${hair}"/>
+ ${[-6,6].map(e=>`<g class="eye"><ellipse cx="${e}" cy="-15" rx="3.4" ry="2.3" fill="#fff"/><circle cx="${e}" cy="-15" r="1.8" fill="#27333f"/></g>`).join('')}
+ <path d="M-10 -20Q-6 -22 -2 -20M2 -20Q6 -22 10 -20M0 -13L-2 -8H1" stroke="#3b221c" fill="none"/><path d="M-5 -3Q0 0 5 -3" stroke="#a04048" stroke-width="1.8" fill="none"/>
+ ${i%5===2?'<path d="M-11 -18H-2V-12H-11ZM2 -18H11V-12H2ZM-2 -16H2" stroke="#d8c48a" fill="none"/>':''}
+ ${i%3===1?'<path d="M-25 -27Q0 -22 25 -27L13 -31L10 -45Q0 -40 -10 -45L-13 -31Z" fill="#1b1a22"/><path d="M-12 -32H12" stroke="#a32638" stroke-width="3"/>':''}</g>`}
+function person(p,i,n){const a=i/n*6.283+1.571,x=180+138*Math.cos(a),y=195+148*Math.sin(a),k=n>14?.62:n>9?.76:1;
+ return `<g class="p ${p.alive?'':'dead'}" data-id="${p.id}" transform="translate(${x} ${y}) scale(${k})">${S.me.choice===p.id?'<circle class="ring" cy="-3" r="42" fill="#e0353f22" stroke="#ff4d5e" stroke-width="3"/>':''}
+ <g class="b" style="animation-delay:-${i*.6}s">${bust(i)}</g><rect x="-33" y="34" width="66" height="${p.role?27:15}" rx="7" fill="#000a" stroke="#fff3"/>
+ <text y="45" text-anchor="middle" font-size="11" fill="#fff">${esc(p.name)}${p.ready&&S.phase==='lobby'?' ✓':''}</text>
+ ${p.role?`<text y="57" text-anchor="middle" font-size="9" fill="#e2c27d">${p.role}</text>`:''}
+ ${p.votes?`<circle cx="24" cy="-32" r="11" fill="#c22a3d" stroke="#fff"/><text x="24" y="-28" text-anchor="middle" fill="#fff" font-size="12">${p.votes}</text>`:''}</g>`}
+table.addEventListener('click',e=>{const g=e.target.closest('.p');if(g&&(S.phase==='night'||S.phase==='vote'))send('act',{target:g.dataset.id})});
+let seen,first=true,queue=Promise.resolve();
+function show(ev){const list=ev.ids.length?ev.ids:[null];list.forEach(id=>queue=queue.then(()=>new Promise(done=>{const i=S.players.findIndex(p=>p.id===id),p=S.players[i];
+ const title={kill:`Этой ночью убит ${p&&esc(p.name)}`,exile:`Город изгнал: ${p&&esc(p.name)}`,safe:'Ночь прошла без жертв',skip:'Никто не изгнан'}[ev.type];
+ const art=p?`<g class="v" style="transform-origin:0 20px">${bust(i)}</g>`:'<circle class="halo" r="34" fill="none" stroke="#e2c27d" stroke-width="5"/><path d="M-14 0L-4 11L16 -11" stroke="#e2c27d" stroke-width="5" fill="none"/>';
+ const extra=ev.type==='kill'?'<circle class="fl" r="60" fill="#e0253a"/><g class="gh" opacity="0"><path d="M-16 20V-10A16 16 0 0 1 16 -10V20L8 13L0 20L-8 13Z" fill="#dff"/></g>':ev.type==='exile'?'<g class="bar" stroke="#9a9ca8" stroke-width="4"><path d="M-36 -48V36M-18 -48V36M0 -48V36M18 -48V36M36 -48V36M-40 -48H40M-40 36H40"/></g>':'';
+ fx.className=ev.type;fx.innerHTML=`<svg viewBox="-60 -70 120 120">${art}${extra}</svg><div>${title}</div>`;fx.style.display='flex';
+ beep({kill:70,exile:160,safe:600,skip:300}[ev.type]);tg?.HapticFeedback?.notificationOccurred(ev.type==='kill'?'error':'success');setTimeout(()=>{fx.style.display='none';done()},3000)})))}
 function draw(s){S=s;if(!s.me)return;menu.hidden=true;game.hidden=false;document.body.className=s.phase==='night'?'night':'';
- if(last!==s.phase){if(last)beep({night:110,day:520,vote:330,end:660}[s.phase]||440);tg?.HapticFeedback?.impactOccurred('medium');last=s.phase}
- table.innerHTML='<defs><radialGradient id="w"><stop offset="0" stop-color="#5b3428"/><stop offset="1" stop-color="#21120f"/></radialGradient></defs><ellipse cx="180" cy="202" rx="110" ry="112" fill="#08080a"/><ellipse cx="180" cy="192" rx="108" ry="108" fill="url(#w)" stroke="#b99a5b" stroke-width="2"/>'+s.players.map((p,i)=>person(p,i,s.players.length)).join('');
- const title={lobby:'Комната '+s.code,night:'Ночь',day:'Обсуждение',vote:'Голосование',end:s.winner}[s.phase];
- head.innerHTML=`<b>${title}</b> <span id="t"></span>`;s.at=Date.now();
- info.innerHTML=s.me.role?`<p><b class="s">${s.me.info[0]}.</b> ${s.me.info[1]} ${s.me.alive?'':'Вы наблюдаете.'}<br>${s.me.notes.map(esc).join('<br>')}</p>`:`<p>Игроков: ${s.players.length}, нужно от 4.</p>`;
- btns.innerHTML=(s.phase==='lobby'?`<button onclick="send('ready')">Готов</button> ${s.host?`<button onclick="send('start')">Начать игру</button> `:''}<button onclick="invite()">Пригласить</button> `:'')+(s.phase==='vote'&&s.me.alive?`<button onclick="send('act',{target:'skip'})">Пропустить</button> `:'')+(s.phase==='lobby'||s.phase==='end'?`<button onclick="send('leave')">Выйти</button> `:'')+`<button onclick="mute=!mute;this.textContent=mute?'Звук выкл':'Звук вкл'">${mute?'Звук выкл':'Звук вкл'}</button>`;
- log.innerHTML=s.chat.map(c=>c.sys?`<div class="s">${esc(c.text)}</div>`:`<div><b>${esc(c.name)}${c.to==='mafia'?' (мафия)':c.to==='dead'?' (выбывшие)':''}:</b> ${esc(c.text)}</div>`).join('');log.scrollTop=1e6}
+ if(last!==s.phase){if(last)beep({night:110,day:520,vote:330,end:660}[s.phase]||440);last=s.phase}
+ table.innerHTML='<defs><radialGradient id="w" cy=".35"><stop offset="0" stop-color="#8a5236"/><stop offset=".7" stop-color="#43211a"/><stop offset="1" stop-color="#1d0d0c"/></radialGradient></defs><ellipse cx="180" cy="215" rx="106" ry="108" fill="#0009"/><ellipse cx="180" cy="200" rx="104" ry="104" fill="url(#w)" stroke="#e2c27d" stroke-width="3"/><circle cx="180" cy="200" r="78" fill="none" stroke="#e2c27d55"/><text x="180" y="214" text-anchor="middle" font-size="42" fill="#e2c27d99">'+(s.phase==='night'?'☾':s.phase==='vote'?'⚖':'♠')+'</text>'+s.players.map((p,i)=>person(p,i,s.players.length)).join('');
+ head.innerHTML=`<b>${{lobby:'Комната '+s.code,night:'Ночь',day:'Обсуждение',vote:'Голосование',end:esc(s.winner||'')}[s.phase]}</b><span id="t"></span>`;s.at=Date.now();
+ info.innerHTML=s.me.role?`<b class="s">${s.me.info[0]}.</b> ${s.me.info[1]} ${s.me.alive?'':'Вы наблюдаете.'} ${s.me.notes.map(esc).join(', ')}`:`Игроков: ${s.players.length}, для начала нужно 4.`;
+ const open=s.phase==='lobby'||s.phase==='end';
+ btns.innerHTML=(s.phase==='lobby'?`<button onclick="send('ready')">Готов</button>${s.host?`<button class="hot" onclick="send('start')">Начать</button>`:''}<button onclick="invite()">Пригласить</button>`:'')+(s.phase==='vote'&&s.me.alive?`<button onclick="send('act',{target:'skip'})">Пропустить ход</button>`:'')+(open?`<button onclick="send('leave')">Выйти</button>`:'')+(open?`<button onclick="mute=!mute;this.textContent=mute?'🔇':'🔊'">${mute?'🔇':'🔊'}</button>`:'');
+ log.innerHTML=s.chat.map(c=>c.sys?`<div class="s">${esc(c.text)}</div>`:`<div><b>${esc(c.name)}${c.to==='mafia'?' (мафия)':c.to==='dead'?' (выбывшие)':''}:</b> ${esc(c.text)}</div>`).join('');log.scrollTop=1e6;
+ if(first){first=false;seen=s.event?.n}else if(s.event&&s.event.n!==seen){seen=s.event.n;show(s.event)}}
 function invite(){const text='Заходи в Мафию, код комнаты: '+S.code;if(tg?.initData)tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(location.origin)+'&text='+encodeURIComponent(text));else navigator.clipboard?.writeText(text)}
 setInterval(()=>{const e=document.getElementById('t');if(e&&S.left)e.textContent=Math.max(0,S.left-Math.round((Date.now()-S.at)/1000))+' с'},500);
 </script></html>
