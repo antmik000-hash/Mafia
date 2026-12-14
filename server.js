@@ -26,7 +26,7 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://x')
     if(url.pathname==='/login'){const who=auth(b);let t=[...sessions].find(([,u])=>u.id===who.id)?.[0];if(!t)sessions.set(t=crypto.randomUUID(),who);out={token:t}}
     else{const u=sessions.get(b.token);if(!u)throw Error('Сессия истекла, откройте игру заново');command(u,b)}
     res.end(JSON.stringify(out))}catch(e){res.writeHead(400).end(JSON.stringify({error:e.message}))}});return}
- res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});fs.createReadStream(__dirname+'/index.html').pipe(res)});
+ res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});fs.createReadStream(__dirname+'/index.html').pipe(res)});
 setInterval(()=>rooms.forEach(r=>{if(r.until&&Date.now()>=r.until){r.resolve();push(r)}}),500);
 setInterval(()=>streams.forEach(s=>s.write(':ping\n\n')),20000);
 server.listen(process.env.PORT||3000);
