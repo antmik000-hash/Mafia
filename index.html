@@ -1,0 +1,46 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Мафия</title><script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+body{margin:0;background:#121317;color:#cfd2d8;font:15px Georgia,serif;padding:env(safe-area-inset-top) 10px 20px;max-width:480px;margin:auto}
+body:before{content:"";position:fixed;inset:-40px;pointer-events:none;opacity:.13;background:repeating-linear-gradient(105deg,transparent 0 23px,#9ab 23px 24px,transparent 24px 61px);animation:rain .5s linear infinite}
+@keyframes rain{to{transform:translate(-9px,34px)}}
+h1{color:#b99a5b;text-align:center;font-weight:400;font-size:34px;margin:14px}
+button,input{font:inherit;padding:11px;margin:4px 0;border:1px solid #b99a5b66;border-radius:3px;background:#5a1822;color:#eee;min-height:44px}
+input{background:#1d1f25}.w{width:100%;box-sizing:border-box}
+svg{width:100%;display:block;transition:filter 2s}.night svg{filter:brightness(.55) hue-rotate(20deg) saturate(.6)}
+.p{cursor:pointer}.body{animation:br 3.5s ease-in-out infinite}@keyframes br{50%{transform:translateY(-1.5px)}}
+.eye{transform-box:fill-box;transform-origin:center;animation:bl 4.5s infinite;transition:transform 1.5s}@keyframes bl{96%{transform:scaleY(.1)}}
+.night .eye{animation:none;transform:scaleY(.08)}.dead{opacity:.3;filter:grayscale(1)}
+#log{height:150px;overflow:auto;background:#0d0e11cc;padding:8px;margin:6px 0;position:relative}.s{color:#b99a5b}
+#err{color:#ff7b7b;min-height:20px;position:relative}main{position:relative}
+</style><main><h1>Мафия</h1><div id="menu"><input id="name" class="w" placeholder="Ваше имя" maxlength="16"><button class="w" onclick="send('create')">Создать комнату</button><input id="code" class="w" inputmode="numeric" placeholder="Код комнаты"><button class="w" onclick="send('join',{code:code.value})">Войти по коду</button></div>
+<div id="game" hidden><div id="head"></div><svg id="table" viewBox="0 0 360 390"></svg><div id="info"></div><div id="btns"></div><div id="log"></div><input id="msg" placeholder="Сообщение" style="width:70%"> <button onclick="send('chat',{text:msg.value});msg.value=''">Отправить</button></div><div id="err"></div></main>
+<script>
+const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();
+let token,S,last,ac,mute=false;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+async function post(path,body){const r=await fetch(path,{method:'POST',body:JSON.stringify(body)}),j=await r.json();if(!r.ok)throw Error(j.error);return j}
+async function login(){if(token)return;token=(await post('/login',{initData:tg?.initData,name:document.getElementById('name').value})).token;
+ new EventSource('/events?t='+token).onmessage=e=>draw(JSON.parse(e.data))}
+async function send(type,x={}){try{err.textContent='';ac=ac||new AudioContext();await login();await post('/api',{token,type,...x});if(type==='leave'){game.hidden=true;menu.hidden=false}}catch(e){err.textContent=e.message;if(/Сессия/.test(e.message))token=null}}
+function beep(f){if(mute||!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(.15,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+1.2);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+1.2)}
+function person(p,i,n){const a=i/n*6.283+1.571,x=180+138*Math.cos(a),y=190+148*Math.sin(a),h=i*67%360,k=n>12?.72:1,hair=['#2b1d18','#8a6a3a','#111','#6b6f78','#6e2a1c'][i%5],skin=['#e4b897','#c99272','#f0cbb0','#8d5b43'][i%4];
+ return `<g class="p ${p.alive?'':'dead'}" transform="translate(${x} ${y}) scale(${k})" onclick="send('act',{target:'${p.id}'})"><g class="body" style="animation-delay:-${i*.6}s">
+ ${S.me.choice===p.id?'<circle r="36" fill="none" stroke="#e0353f" stroke-width="2"/>':''}
+ <path d="M-27 30Q-24 4 0 4T27 30Z" fill="hsl(${h} 22% 27%)"/><path d="M-7 6L0 22L7 6Z" fill="#ddd"/>
+ <ellipse cy="-11" rx="14" ry="17" fill="${skin}"/><path d="M-15 -12Q-17 -33 2 -30T15 -11Q6 -23 -15 -12" fill="${hair}"/>
+ ${i%3==1?'<path d="M-22 -23H22L12 -26L9 -37H-9L-12 -26Z" fill="#17181d"/>':''}
+ <ellipse class="eye" cx="-5" cy="-12" rx="2.3" ry="2" fill="#181818"/><ellipse class="eye" cx="5" cy="-12" rx="2.3" ry="2" fill="#181818"/><path d="M-4 -2Q0 ${p.alive?1:-4} 4 -2" stroke="#5a2a25" fill="none"/></g>
+ <text y="43" text-anchor="middle" font-size="11" fill="#eee">${esc(p.name)}${p.ready&&S.phase==='lobby'?' ✓':''}</text>
+ ${p.role?`<text y="55" text-anchor="middle" font-size="9" fill="#b99a5b">${p.role}</text>`:''}
+ ${p.votes?`<circle cx="23" cy="-23" r="10" fill="#8d1f2d"/><text x="23" y="-19" text-anchor="middle" fill="#fff" font-size="12">${p.votes}</text>`:''}</g>`}
+function draw(s){S=s;if(!s.me)return;menu.hidden=true;game.hidden=false;document.body.className=s.phase==='night'?'night':'';
+ if(last!==s.phase){if(last)beep({night:110,day:520,vote:330,end:660}[s.phase]||440);tg?.HapticFeedback?.impactOccurred('medium');last=s.phase}
+ table.innerHTML='<defs><radialGradient id="w"><stop offset="0" stop-color="#5b3428"/><stop offset="1" stop-color="#21120f"/></radialGradient></defs><ellipse cx="180" cy="202" rx="110" ry="112" fill="#08080a"/><ellipse cx="180" cy="192" rx="108" ry="108" fill="url(#w)" stroke="#b99a5b" stroke-width="2"/>'+s.players.map((p,i)=>person(p,i,s.players.length)).join('');
+ const title={lobby:'Комната '+s.code,night:'Ночь',day:'Обсуждение',vote:'Голосование',end:s.winner}[s.phase];
+ head.innerHTML=`<b>${title}</b> <span id="t"></span>`;s.at=Date.now();
+ info.innerHTML=s.me.role?`<p><b class="s">${s.me.info[0]}.</b> ${s.me.info[1]} ${s.me.alive?'':'Вы наблюдаете.'}<br>${s.me.notes.map(esc).join('<br>')}</p>`:`<p>Игроков: ${s.players.length}, нужно от 4.</p>`;
+ btns.innerHTML=(s.phase==='lobby'?`<button onclick="send('ready')">Готов</button> ${s.host?`<button onclick="send('start')">Начать игру</button> `:''}<button onclick="invite()">Пригласить</button> `:'')+(s.phase==='vote'&&s.me.alive?`<button onclick="send('act',{target:'skip'})">Пропустить</button> `:'')+(s.phase==='lobby'||s.phase==='end'?`<button onclick="send('leave')">Выйти</button> `:'')+`<button onclick="mute=!mute;this.textContent=mute?'Звук выкл':'Звук вкл'">${mute?'Звук выкл':'Звук вкл'}</button>`;
+ log.innerHTML=s.chat.map(c=>c.sys?`<div class="s">${esc(c.text)}</div>`:`<div><b>${esc(c.name)}${c.to==='mafia'?' (мафия)':c.to==='dead'?' (выбывшие)':''}:</b> ${esc(c.text)}</div>`).join('');log.scrollTop=1e6}
+function invite(){const text='Заходи в Мафию, код комнаты: '+S.code;if(tg?.initData)tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(location.origin)+'&text='+encodeURIComponent(text));else navigator.clipboard?.writeText(text)}
+setInterval(()=>{const e=document.getElementById('t');if(e&&S.left)e.textContent=Math.max(0,S.left-Math.round((Date.now()-S.at)/1000))+' с'},500);
+</script></html>
