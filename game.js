@@ -5,11 +5,14 @@ class Room{
  emit(type,list=[]){this.n=(this.n||0)+1;this.event={n:this.n,type,ids:list.map(p=>p.id)}}
  get(id){return this.players.find(p=>p.id===id)}
  alive(){return this.players.filter(p=>p.alive)}
- join(id,name){if(this.get(id))return;if(this.phase!=='lobby')throw Error('Игра уже идёт');if(this.players.length>=20)throw Error('Комната полна');this.players.push({id,name,alive:true,ready:false,role:null,notes:[]})}
- leave(id){if(this.phase!=='lobby')return;this.players=this.players.filter(p=>p.id!==id);if(this.host===id)this.host=this.players[0]?.id}
+ join(id,name){const old=this.get(id);if(old){old.left=false;return}if(this.phase!=='lobby'&&this.phase!=='end')throw Error('Игра уже идёт');if(this.players.length>=20)throw Error('Комната полна');this.players.push({id,name,alive:true,ready:false,role:null,notes:[]})}
+ leave(id){const p=this.get(id);if(!p)return;
+  if(this.phase==='lobby'||this.phase==='end')this.players=this.players.filter(q=>q!==p);
+  else{p.left=true;p.alive=false;delete this.acts[id];this.say(`${p.name} вышел из игры.`);this.win()}
+  if(this.host===id)this.host=this.players.find(q=>!q.left)?.id}
  say(text){this.chat.push({sys:true,text,to:'all'});this.chat=this.chat.slice(-80)}
- start(id){const n=this.players.length;if(id!==this.host)throw Error('Запускает только хозяин');if(this.phase!=='lobby')throw Error('Уже запущено');if(n<4)throw Error('Нужно минимум 4 игрока');if(this.players.some(p=>p.id!==id&&!p.ready))throw Error('Не все готовы');
-  const r=Array(Math.max(1,Math.floor(n/4))).fill('mafia');r.push('doctor','sheriff');if(n>=7)r.push('maniac');while(r.length<n)r.push('civ');
+ start(id,test){if(id!==this.host)throw Error('Запускает только хозяин');if(this.phase!=='lobby'&&this.phase!=='end')throw Error('Уже запущено');this.players=this.players.filter(p=>!p.left);const n=this.players.filter(p=>!p.left).length;this.players.forEach(p=>{p.alive=true;p.notes=[];p.last=null});this.round=0;this.winner=null;if(test?this.players.filter(p=>!p.left).length!==2:this.players.length<4)throw Error(test?'Тест только для двоих':'Нужно минимум 4 игрока');this.test=!!test;if(this.players.some(p=>p.id!==id&&!p.ready))throw Error('Не все готовы');
+  const r=Array(Math.max(1,Math.floor(n/4))).fill('mafia');r.push(...(test?['civ']:['doctor','sheriff']));if(n>=7)r.push('maniac');while(r.length<n)r.push('civ');
   for(let i=n-1;i>0;i--){const j=require('crypto').randomInt(i+1);[r[i],r[j]]=[r[j],r[i]]}
   this.players.forEach((p,i)=>p.role=r[i]);this.event=null;this.go('night')}
  go(phase){this.phase=phase;this.acts={};this.until=Date.now()+(T[phase]||0)*1000;if(phase==='night'){this.round++;this.say(`Ночь ${this.round}. Город засыпает.`)}if(phase==='day')this.say('Наступило утро. Обсуждайте.');if(phase==='vote')this.say('Голосование открыто.')}
@@ -28,7 +31,7 @@ class Room{
    dead.forEach(p=>p.alive=false);this.emit(dead.length?'kill':'safe',dead);this.say(dead.length?`Этой ночью погибли: ${dead.map(p=>p.name).join(', ')}`:'Этой ночью никто не погиб.');if(!this.win())this.go('day')}
   else if(this.phase==='day')this.go('vote');
   else if(this.phase==='vote'){const x=this.get(this.top(Object.values(this.acts)));this.emit(x?'exile':'skip',x?[x]:[]);if(x){x.alive=false;this.say(`Город изгнал игрока ${x.name}.`)}else this.say('Никто не изгнан: ничья или пропуск.');if(!this.win())this.go('night')}}
- win(){const a=this.alive(),m=a.filter(p=>p.role==='mafia').length,k=a.some(p=>p.role==='maniac');let w;
+ win(){const a=this.alive();if(this.test&&a.length===2)return false;const m=a.filter(p=>p.role==='mafia').length,k=a.some(p=>p.role==='maniac');let w;
   if(!a.length)w='Ничья';else if(k&&a.length<=2)w='Победил маньяк';else if(!m&&!k)w='Победил город';else if(!k&&m>=a.length-m)w='Победила мафия';
   if(w){this.phase='end';this.until=0;this.winner=w;this.say(w)}return !!w}
  message(id,text){const p=this.get(id);text=String(text||'').trim().slice(0,200);if(!p||!text)return;let to='all';
@@ -37,7 +40,7 @@ class Room{
  view(id){const me=this.get(id),end=this.phase==='end',maf=me?.role==='mafia';
   return{code:this.code,phase:this.phase,left:Math.max(0,Math.round((this.until-Date.now())/1000)),winner:this.winner,event:this.event,host:this.host===id,
   me:me&&{id,alive:me.alive,role:me.role,info:ROLES[me.role],notes:me.notes,choice:this.acts[id]},
-  players:this.players.map(p=>({id:p.id,name:p.name,alive:p.alive,ready:p.ready,role:end||p.id===id||(maf&&p.role==='mafia')?p.role&&ROLES[p.role][0]:null,
+  players:this.players.map(p=>({id:p.id,name:p.name,alive:p.alive,left:!!p.left,ready:p.ready,role:end||p.id===id||(maf&&p.role==='mafia')?p.role&&ROLES[p.role][0]:null,
    votes:this.phase==='vote'?Object.values(this.acts).filter(x=>x===p.id).length:maf&&this.phase==='night'?this.players.filter(q=>q.role==='mafia'&&this.acts[q.id]===p.id).length:0})),
   chat:this.chat.filter(c=>c.to==='all'||(c.to==='mafia'&&maf)||(c.to==='dead'&&(!me.alive||end)))}}
 }
