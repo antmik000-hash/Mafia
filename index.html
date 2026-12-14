@@ -33,7 +33,10 @@ main{position:fixed;left:0;right:0;top:0;height:var(--h,100%)}#table{min-height:
 .exile .v{animation:away 1s 2.1s forwards}@keyframes away{to{transform:scale(.3);opacity:0}}
 .safe .halo,.skip .halo{animation:halo 1.4s infinite alternate}@keyframes halo{to{opacity:.25}}
 @media(prefers-reduced-motion:reduce){#rain,#fog,.b,.hd{animation:none}}
-</style><svg id="city" viewBox="0 0 360 700" preserveAspectRatio="xMidYMax slice"></svg><div id="fog"></div><div id="rain"></div>
+#city,#rain,#fog{z-index:0}main{z-index:2;height:100%;bottom:0}#fx{z-index:9}
+.g,button,input{-webkit-backdrop-filter:none;backdrop-filter:none;background-color:#1c1830e6}
+#dbg{position:fixed;right:6px;bottom:2px;z-index:99;font:10px sans-serif;color:#fff9;pointer-events:none;max-width:95%;text-align:right}
+</style><div id="dbg">v4</div><script>window.onerror=function(m,s,l){document.getElementById('dbg').textContent='v4 ошибка: '+m+' :'+l};</script><svg id="city" viewBox="0 0 360 700" preserveAspectRatio="xMidYMax slice"></svg><div id="fog"></div><div id="rain"></div>
 <main><div id="menu" class="g"><h1>Мафия</h1><input id="name" placeholder="Ваше имя" maxlength="16"><button class="hot" onclick="send('create')">Создать комнату</button><input id="code" inputmode="numeric" placeholder="Код комнаты"><button onclick="send('join',{code:code.value})">Войти по коду</button></div>
 <div id="game" hidden><div id="head" class="g"></div><svg id="table" viewBox="0 0 360 400"></svg><div id="info" class="g"></div><div id="btns"></div><div id="log" class="g"></div><div class="row"><input id="msg" placeholder="Сообщение" maxlength="200"><button onclick="send('chat',{text:msg.value});msg.value=''">➤</button></div></div><div id="err"></div></main><div id="fx"></div>
 <script>
@@ -87,5 +90,6 @@ function draw(s){S=s;if(!s.me)return;if(game.hidden){menu.hidden=true;game.hidde
  log.innerHTML=s.chat.map(c=>c.sys?`<div class="s">${esc(c.text)}</div>`:`<div><b>${esc(c.name)}${c.to==='mafia'?' (мафия)':c.to==='dead'?' (выбывшие)':''}:</b> ${esc(c.text)}</div>`).join('');log.scrollTop=1e6;
  if(first){first=false;seen=s.event?.n}else if(s.event&&s.event.n!==seen){seen=s.event.n;show(s.event)}}
 function invite(){const text='Заходи в Мафию, код комнаты: '+S.code;if(tg?.initData)tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(location.origin)+'&text='+encodeURIComponent(text));else navigator.clipboard?.writeText(text)}
+setTimeout(function(){var m=document.querySelector('main').getBoundingClientRect(),d=document.getElementById('dbg');d.textContent+=' | '+innerWidth+'x'+innerHeight+' | '+Math.round(m.width)+'x'+Math.round(m.height)+'@'+Math.round(m.top)+' | '+(window.Telegram&&Telegram.WebApp.platform)},1500);
 setInterval(()=>{const e=document.getElementById('t');if(e&&S.left)e.textContent=Math.max(0,S.left-Math.round((Date.now()-S.at)/1000))+' с'},500);
 </script></html>
