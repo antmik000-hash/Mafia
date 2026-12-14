@@ -8,15 +8,15 @@ function auth(b){if(TOKEN){const q=new URLSearchParams(b.initData||''),hash=q.ge
   if(sig.length!==hash.length||!crypto.timingSafeEqual(Buffer.from(sig),Buffer.from(hash))||Date.now()/1000-q.get('auth_date')>86400)throw Error('Откройте игру через Telegram');
   const u=JSON.parse(q.get('user'));return{id:'tg'+u.id,name:u.first_name.slice(0,16)}}
  if(!DEV)throw Error('Не задан BOT_TOKEN');return{id:'g'+crypto.randomUUID(),name:String(b.name||'Гость').slice(0,16)}}
-const push=r=>r.players.forEach(p=>streams.get(p.id)?.write(`data: ${JSON.stringify(r.view(p.id))}\n\n`));
+const push=r=>r.players.filter(p=>!p.left).forEach(p=>streams.get(p.id)?.write(`data: ${JSON.stringify(r.view(p.id))}\n\n`));
+function quit(r,u){r.leave(u.id);if(r.players.every(p=>p.left))rooms.delete(r.code);else push(r);u.room=null}
 function command(u,b){let r=rooms.get(u.room);
- if(b.type==='create'||b.type==='join'){if(r&&r.phase!=='lobby'&&r.phase!=='end')throw Error('Вы уже в игре');
-  let next;if(b.type==='create'){let c;do c=String(crypto.randomInt(10000,99999));while(rooms.has(c));next=new Room(c,u.id)}else next=rooms.get(String(b.code));
-  if(!next)throw Error('Комната не найдена');next.join(u.id,u.name);if(r&&r!==next){r.leave(u.id);push(r)}rooms.set(next.code,next);u.room=next.code;return push(next)}
+ if(b.type==='create'||b.type==='join'){let next;if(b.type==='create'){let c;do c=String(crypto.randomInt(10000,99999));while(rooms.has(c));next=new Room(c,u.id)}else next=rooms.get(String(b.code));
+  if(!next)throw Error('Комната не найдена');next.join(u.id,u.name);if(r&&r!==next)quit(r,u);rooms.set(next.code,next);u.room=next.code;return push(next)}
  if(!r)throw Error('Вы не в комнате');
  if(b.type==='ready'){const p=r.get(u.id);p.ready=!p.ready}
- else if(b.type==='start')r.start(u.id);else if(b.type==='act')r.act(u.id,b.target);else if(b.type==='chat')r.message(u.id,b.text);
- else if(b.type==='leave'){if(r.phase!=='lobby'&&r.phase!=='end')throw Error('Нельзя выйти во время игры');r.phase='lobby';r.leave(u.id);u.room=null}
+ else if(b.type==='start')r.start(u.id,b.test);else if(b.type==='act')r.act(u.id,b.target);else if(b.type==='chat')r.message(u.id,b.text);
+ else if(b.type==='leave')return quit(r,u);
  push(r)}
 const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://x');
  if(url.pathname==='/events'){const u=sessions.get(url.searchParams.get('t'));if(!u)return res.writeHead(401).end();
