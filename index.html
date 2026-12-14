@@ -10,6 +10,8 @@ main{position:relative;height:100%;max-width:480px;margin:auto;padding:calc(env(
 .g,button,input{background:linear-gradient(135deg,#ffffff26,#ffffff08 45%,#ffffff14);-webkit-backdrop-filter:blur(16px) saturate(1.8);backdrop-filter:blur(16px) saturate(1.8);border:1px solid #ffffff2b;box-shadow:inset 0 1px 1px #ffffff66,inset 0 -8px 16px #ffffff0a,0 8px 24px #0008;border-radius:22px;color:inherit;font:inherit}
 button{padding:11px 16px;min-height:44px;transition:transform .15s}button:active{transform:scale(.93)}.hot{background:linear-gradient(135deg,#c23a4ccc,#5a1224cc)}
 input{padding:11px 16px;min-width:0;width:100%}
+*:focus{outline:none}input:focus{border-color:#e2c27d66}.g,button,input{border-color:#ffffff14}
+main{position:fixed;left:0;right:0;top:0;height:var(--h,100%)}#table{min-height:240px}
 #menu{margin:auto 0;padding:24px;display:flex;flex-direction:column;gap:12px}h1{margin:0;text-align:center;font-size:48px;font-weight:400;color:#e2c27d;text-shadow:0 0 24px #c23a4c}
 #game{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px}#game[hidden],#menu[hidden]{display:none}
 #head{padding:10px 18px;display:flex;justify-content:space-between;font-size:19px;color:#e2c27d}
@@ -45,20 +47,25 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 async function post(path,body){const r=await fetch(path,{method:'POST',body:JSON.stringify(body)}),j=await r.json();if(!r.ok)throw Error(j.error);return j}
 async function login(){if(token)return;token=(await post('/login',{initData:tg?.initData,name:document.getElementById('name').value})).token;
  new EventSource('/events?t='+token).onmessage=e=>draw(JSON.parse(e.data))}
-async function send(type,x={}){try{err.textContent='';ac=ac||new AudioContext();await login();await post('/api',{token,type,...x});if(type==='leave'){game.hidden=true;menu.hidden=false}}catch(e){err.textContent=e.message;if(/Сессия/.test(e.message))token=null}}
+function fit(){document.documentElement.style.setProperty('--h',(window.visualViewport?.height||innerHeight)+'px');scrollTo(0,0);document.body.scrollTop=0;document.querySelector('main').scrollTop=0}
+window.visualViewport?.addEventListener('resize',fit);addEventListener('resize',fit);fit();
+addEventListener('error',e=>{err.textContent='Ошибка: '+e.message});
+async function send(type,x={}){if(type==='create'||type==='join'){document.activeElement?.blur();setTimeout(fit,350)}try{err.textContent='';ac=ac||new AudioContext();await login();await post('/api',{token,type,...x});if(type==='leave'){game.hidden=true;menu.hidden=false}}catch(e){err.textContent=e.message;if(/Сессия/.test(e.message))token=null}}
 function beep(f){if(mute||!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(.15,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+1.2);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+1.2)}
-function bust(i){const skin=['#f1c7a8','#d9a07c','#f6d5bf','#9a6348'][i%4],hair=['#2b1a14','#b9843f','#14121a','#8d9099','#8a2f1c'][i%5],h=(i*67+340)%360,st=i%4;
+function bust(i,t=0,back2=false){const skin=['#f1c7a8','#d9a07c','#f6d5bf','#9a6348'][i%4],hair=['#2b1a14','#b9843f','#14121a','#8d9099','#8a2f1c'][i%5],h=(i*67+340)%360,st=i%4;
  const back=st===1?`<path d="M-19 -18Q-26 14 -13 16H13Q26 14 19 -18Z" fill="${hair}"/>`:st===3?`<circle cy="-33" r="8" fill="${hair}"/>`:'';
  return `<path d="M-31 34Q-31 6 -10 2H10Q31 6 31 34Z" fill="hsl(${h} 38% 30%)"/><path d="M-10 2L0 26L10 2Z" fill="#eee6dc"/><path d="M-3 8H3L5 22L0 28L-5 22Z" fill="${i%2?'#a32638':'#1b1b24'}"/><path d="M-10 2L-16 14L-3 27ZM10 2L16 14L3 27Z" fill="hsl(${h} 40% 19%)"/><path d="M-24 34V20M24 34V20" stroke="#0005"/>
  <g class="hd" style="animation-delay:-${i*.9}s">${back}<rect x="-5" y="-4" width="10" height="10" fill="${skin}"/><ellipse cy="-15" rx="15" ry="18" fill="${skin}"/><ellipse cx="5" cy="-12" rx="9" ry="14" fill="#0000000d"/>
  <path d="M-16 -15Q-19 -37 2 -35Q19 -33 16 -13Q11 -28 ${st===2?-13:4} -26Q-8 -22 -16 -15" fill="${hair}"/>
- ${[-6,6].map(e=>`<g class="eye"><ellipse cx="${e}" cy="-15" rx="3.4" ry="2.3" fill="#fff"/><circle cx="${e}" cy="-15" r="1.8" fill="#27333f"/></g>`).join('')}
- <path d="M-10 -20Q-6 -22 -2 -20M2 -20Q6 -22 10 -20M0 -13L-2 -8H1" stroke="#3b221c" fill="none"/><path d="M-5 -3Q0 0 5 -3" stroke="#a04048" stroke-width="1.8" fill="none"/>
- ${i%5===2?'<path d="M-11 -18H-2V-12H-11ZM2 -18H11V-12H2ZM-2 -16H2" stroke="#d8c48a" fill="none"/>':''}
+ ${back2?`<ellipse cy="-17" rx="16" ry="19" fill="${hair}"/><path d="M-9 -30Q-4 -12 -8 0M4 -32Q9 -15 6 -1" stroke="#fff2" fill="none"/>`:`<g transform="translate(${t} 0)">`+[-6,6].map(e=>`<g class="eye"><ellipse cx="${e}" cy="-15" rx="3.4" ry="2.3" fill="#fff"/><circle cx="${e}" cy="-15" r="1.8" fill="#27333f"/></g>`).join('')+`
+ <path d="M-10 -20Q-6 -22 -2 -20M2 -20Q6 -22 10 -20M0 -13L-2 -8H1" stroke="#3b221c" fill="none"/><path d="M-5 -3Q0 0 5 -3" stroke="#a04048" stroke-width="1.8" fill="none"/>`+
+ (i%5===2?'<path d="M-11 -18H-2V-12H-11ZM2 -18H11V-12H2ZM-2 -16H2" stroke="#d8c48a" fill="none"/>':'')+'</g>'}
  ${i%3===1?'<path d="M-25 -27Q0 -22 25 -27L13 -31L10 -45Q0 -40 -10 -45L-13 -31Z" fill="#1b1a22"/><path d="M-12 -32H12" stroke="#a32638" stroke-width="3"/>':''}</g>`}
-function person(p,i,n){const a=i/n*6.283+1.571,x=180+138*Math.cos(a),y=195+148*Math.sin(a),k=n>14?.62:n>9?.76:1;
- return `<g class="p ${p.alive?'':'dead'}" data-id="${p.id}" transform="translate(${x} ${y}) scale(${k})">${S.me.choice===p.id?'<circle class="ring" cy="-3" r="42" fill="#e0353f22" stroke="#ff4d5e" stroke-width="3"/>':''}
- <g class="b" style="animation-delay:-${i*.6}s">${bust(i)}</g><rect x="-33" y="34" width="66" height="${p.role?27:15}" rx="7" fill="#000a" stroke="#fff3"/>
+function person(p,i,n){const a=i/n*6.283+1.571,x=180+136*Math.cos(a),y=192+140*Math.sin(a),k=n>14?.6:n>9?.74:.98,c=-Math.cos(a),near=Math.sin(a)>.55,sleeve=`hsl(${(i*67+340)%360} 38% 24%)`,skin=['#f1c7a8','#d9a07c','#f6d5bf','#9a6348'][i%4];
+ const chair=`<path d="M-30 44V-8Q0 -30 30 -8V44" fill="${near?'#5b1b27':'#431620'}" stroke="#7a4a2a" stroke-width="6"/><path d="M-18 0V36M0 -12V36M18 0V36" stroke="#0004" stroke-width="3"/><circle cx="-30" cy="-10" r="5" fill="#b98a4a"/><circle cx="30" cy="-10" r="5" fill="#b98a4a"/>`;
+ const arms=near?'':`<path d="M-24 14Q${-30+c*20} 36 ${c*16-9} 31M24 14Q${30+c*20} 36 ${c*16+9} 31" stroke="${sleeve}" stroke-width="10" stroke-linecap="round" fill="none"/><circle cx="${c*16-8}" cy="31" r="5" fill="${skin}"/><circle cx="${c*16+8}" cy="31" r="5" fill="${skin}"/>`;
+ return `<g class="p ${p.alive?'':'dead'}" data-id="${p.id}" transform="translate(${x} ${y}) scale(${k})">${S.me.choice===p.id?'<ellipse class="ring" cy="34" rx="40" ry="13" fill="#e0353f66"/>':''}
+ ${near?'':chair}<g class="b" style="animation-delay:-${i*.6}s" transform="skewX(${-c*4})">${bust(i,c*5,near)}${arms}</g>${near?`<g transform="translate(0 16) scale(.9 .65)">${chair}</g>`:''}<rect x="-33" y="34" width="66" height="${p.role?27:15}" rx="7" fill="#000a" stroke="#fff3"/>
  <text y="45" text-anchor="middle" font-size="11" fill="#fff">${esc(p.name)}${p.ready&&S.phase==='lobby'?' ✓':''}</text>
  ${p.role?`<text y="57" text-anchor="middle" font-size="9" fill="#e2c27d">${p.role}</text>`:''}
  ${p.votes?`<circle cx="24" cy="-32" r="11" fill="#c22a3d" stroke="#fff"/><text x="24" y="-28" text-anchor="middle" fill="#fff" font-size="12">${p.votes}</text>`:''}</g>`}
@@ -70,9 +77,9 @@ function show(ev){const list=ev.ids.length?ev.ids:[null];list.forEach(id=>queue=
  const extra=ev.type==='kill'?'<circle class="fl" r="60" fill="#e0253a"/><g class="gh" opacity="0"><path d="M-16 20V-10A16 16 0 0 1 16 -10V20L8 13L0 20L-8 13Z" fill="#dff"/></g>':ev.type==='exile'?'<g class="bar" stroke="#9a9ca8" stroke-width="4"><path d="M-36 -48V36M-18 -48V36M0 -48V36M18 -48V36M36 -48V36M-40 -48H40M-40 36H40"/></g>':'';
  fx.className=ev.type;fx.innerHTML=`<svg viewBox="-60 -70 120 120">${art}${extra}</svg><div>${title}</div>`;fx.style.display='flex';
  beep({kill:70,exile:160,safe:600,skip:300}[ev.type]);tg?.HapticFeedback?.notificationOccurred(ev.type==='kill'?'error':'success');setTimeout(()=>{fx.style.display='none';done()},3000)})))}
-function draw(s){S=s;if(!s.me)return;menu.hidden=true;game.hidden=false;document.body.className=s.phase==='night'?'night':'';
+function draw(s){S=s;if(!s.me)return;if(game.hidden){menu.hidden=true;game.hidden=false;document.activeElement?.blur();fit();setTimeout(fit,400)}document.body.className=s.phase==='night'?'night':'';
  if(last!==s.phase){if(last)beep({night:110,day:520,vote:330,end:660}[s.phase]||440);last=s.phase}
- table.innerHTML='<defs><radialGradient id="w" cy=".35"><stop offset="0" stop-color="#8a5236"/><stop offset=".7" stop-color="#43211a"/><stop offset="1" stop-color="#1d0d0c"/></radialGradient></defs><ellipse cx="180" cy="215" rx="106" ry="108" fill="#0009"/><ellipse cx="180" cy="200" rx="104" ry="104" fill="url(#w)" stroke="#e2c27d" stroke-width="3"/><circle cx="180" cy="200" r="78" fill="none" stroke="#e2c27d55"/><text x="180" y="214" text-anchor="middle" font-size="42" fill="#e2c27d99">'+(s.phase==='night'?'☾':s.phase==='vote'?'⚖':'♠')+'</text>'+s.players.map((p,i)=>person(p,i,s.players.length)).join('');
+ table.innerHTML='<defs><radialGradient id="w" cy=".35"><stop offset="0" stop-color="#8a5236"/><stop offset=".7" stop-color="#43211a"/><stop offset="1" stop-color="#1d0d0c"/></radialGradient></defs><ellipse cx="180" cy="232" rx="112" ry="92" fill="#0009"/><ellipse cx="180" cy="212" rx="106" ry="90" fill="#2a120c"/><ellipse cx="180" cy="200" rx="106" ry="90" fill="url(#w)" stroke="#b98a4a" stroke-width="4"/><ellipse cx="180" cy="200" rx="80" ry="66" fill="#123a32" stroke="#e2c27d66"/><circle class="ring" cx="180" cy="178" r="22" fill="#ffb34733"/><path d="M176 204V186H184V204Z" fill="#e8dcc0"/><path d="M180 171Q188 181 180 185Q172 181 180 171" fill="#ffc45a"/><text x="180" y="244" text-anchor="middle" font-size="30" fill="#e2c27d99">'+(s.phase==='night'?'☾':s.phase==='vote'?'⚖':'♠')+'</text>'+s.players.map((p,i)=>person(p,i,s.players.length)).join('');
  head.innerHTML=`<b>${{lobby:'Комната '+s.code,night:'Ночь',day:'Обсуждение',vote:'Голосование',end:esc(s.winner||'')}[s.phase]}</b><span id="t"></span>`;s.at=Date.now();
  info.innerHTML=s.me.role?`<b class="s">${s.me.info[0]}.</b> ${s.me.info[1]} ${s.me.alive?'':'Вы наблюдаете.'} ${s.me.notes.map(esc).join(', ')}`:`Игроков: ${s.players.length}, для начала нужно 4.`;
  const open=s.phase==='lobby'||s.phase==='end';
