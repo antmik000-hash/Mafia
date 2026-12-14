@@ -26,7 +26,7 @@ main{position:fixed;left:0;right:0;top:0;height:var(--h,100%)}#table{min-height:
 .ring{animation:ring 1s infinite alternate}@keyframes ring{to{opacity:.3}}
 #fx{position:fixed;inset:0;z-index:9;display:none;flex-direction:column;align-items:center;justify-content:center;background:#05030ae0;text-align:center;font-size:26px;color:#e2c27d;animation:in .3s}
 #fx svg{width:250px;height:250px;overflow:visible}@keyframes in{from{opacity:0}}
-.kill .v{animation:fall 1.3s .9s forwards}@keyframes fall{to{transform:translateY(46px) rotate(78deg);opacity:.25;filter:grayscale(1)}}
+.kill .v{animation:fall 1.3s .9s forwards}@keyframes fall{to{transform:translateY(8px) rotate(78deg);opacity:.25;filter:grayscale(1)}}
 .kill .fl{animation:fl .5s .7s both}@keyframes fl{0%,100%{opacity:0}30%{opacity:.85}}
 .kill .gh{animation:gh 1.8s 1.3s both}@keyframes gh{0%{opacity:0}40%{opacity:.8}100%{opacity:0;transform:translateY(-110px)}}
 .exile .bar{animation:bar .6s .6s both cubic-bezier(.3,1.5,.5,1)}@keyframes bar{from{transform:translateY(-260px)}}
@@ -40,7 +40,7 @@ main{display:block;overflow-y:auto}#game{display:block}#game>*{margin-bottom:6px
 #table{display:block;width:100%;height:410px;height:min(410px,calc(100vh - 310px));min-height:260px}#menu{margin-top:18vh}
 </style><style>#game:not([hidden]){position:fixed;left:0;right:0;top:0;bottom:0;max-width:480px;margin:auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + var(--tg-content-safe-area-inset-top,0px) + var(--tg-safe-area-inset-top,0px) + 8px) 10px calc(env(safe-area-inset-bottom) + 8px)}
 #err{position:fixed;left:0;right:0;bottom:2px;z-index:5;pointer-events:none}</style><svg id="city" viewBox="0 0 360 700" preserveAspectRatio="xMidYMax slice"></svg><div id="fog"></div><div id="rain"></div>
-<main><div id="menu" class="g"><h1>Мафия</h1><input id="name" placeholder="Ваше имя" maxlength="16"><button class="hot" onclick="send('create')">Создать комнату</button><input id="code" inputmode="numeric" placeholder="Код комнаты"><button onclick="send('join',{code:code.value})">Войти по коду</button></div>
+<main><div id="menu" class="g"><h1>Мафия</h1><small style="text-align:center;opacity:.6">версия 8</small><div style="text-align:center;font-size:11px;opacity:.6">версия 7</div><input id="name" placeholder="Ваше имя" maxlength="16"><button class="hot" onclick="send('create')">Создать комнату</button><input id="code" inputmode="numeric" placeholder="Код комнаты"><button onclick="send('join',{code:code.value})">Войти по коду</button></div>
 <div id="game" hidden><div id="head" class="g"></div><svg id="table" viewBox="0 0 360 400"></svg><div id="info" class="g"></div><div id="btns"></div><div id="log" class="g"></div><div class="row"><input id="msg" placeholder="Сообщение" maxlength="200"><button onclick="send('chat',{text:msg.value});msg.value=''">➤</button></div></div><div id="err"></div></main><div id="fx"></div>
 <script>
 const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();try{tg.disableVerticalSwipes()}catch{}
@@ -56,7 +56,7 @@ async function login(){if(token)return;token=(await post('/login',{initData:tg?.
 function fit(){document.documentElement.style.setProperty('--h',(window.visualViewport?.height||innerHeight)+'px');scrollTo(0,0);document.body.scrollTop=0;document.querySelector('main').scrollTop=0}
 window.visualViewport?.addEventListener('resize',fit);addEventListener('resize',fit);fit();
 addEventListener('error',e=>{err.textContent='Ошибка: '+e.message});
-async function send(type,x={}){if(type==='create'||type==='join'){document.activeElement?.blur();setTimeout(fit,350)}try{err.textContent='';ac=ac||new AudioContext();await login();await post('/api',{token,type,...x});if(type==='leave'){game.hidden=true;menu.hidden=false}}catch(e){err.textContent=e.message;if(/Сессия/.test(e.message))token=null}}
+async function send(type,x={}){if(type==='create'||type==='join'){document.activeElement?.blur();setTimeout(fit,350)}try{err.textContent='';ac=ac||new AudioContext();await login();await post('/api',{token,type,...x});if(type==='leave'){game.hidden=true;menu.hidden=false;room=null;document.body.className=''}}catch(e){err.textContent=e.message;if(/Сессия/.test(e.message))token=null}}
 function beep(f){if(mute||!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(.15,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+1.2);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+1.2)}
 function bust(i,t=0,back2=false){const skin=['#f1c7a8','#d9a07c','#f6d5bf','#9a6348'][i%4],hair=['#2b1a14','#b9843f','#14121a','#8d9099','#8a2f1c'][i%5],h=(i*67+340)%360,st=i%4;
  const back=st===1?`<path d="M-19 -18Q-26 14 -13 16H13Q26 14 19 -18Z" fill="${hair}"/>`:st===3?`<circle cy="-33" r="8" fill="${hair}"/>`:'';
@@ -73,25 +73,27 @@ function person(p,i,n){const a=i/n*6.283+1.571,x=180+136*Math.cos(a),y=192+140*M
  return `<g class="p ${p.alive?'':'dead'}" data-id="${p.id}" transform="translate(${x} ${y}) scale(${k})">${S.me.choice===p.id?'<ellipse class="ring" cy="34" rx="40" ry="13" fill="#e0353f66"/>':''}
  ${near?'':chair}<g class="b" style="animation-delay:-${i*.6}s" transform="skewX(${-c*4})">${bust(i,c*5,near)}${arms}</g>${near?`<g transform="translate(0 16) scale(.9 .65)">${chair}</g>`:''}<rect x="-33" y="34" width="66" height="${p.role?27:15}" rx="7" fill="#000a" stroke="#fff3"/>
  <text y="45" text-anchor="middle" font-size="11" fill="#fff">${esc(p.name)}${p.ready&&S.phase==='lobby'?' ✓':''}</text>
- ${p.role?`<text y="57" text-anchor="middle" font-size="9" fill="#e2c27d">${p.role}</text>`:''}
+ ${!p.alive?`<text y="-2" text-anchor="middle" font-size="16" font-weight="bold" fill="#ff4d5e" stroke="#000" stroke-width="4" paint-order="stroke">${p.left?'Вышел':'Выбыл'}</text>`:''}${p.role?`<text y="57" text-anchor="middle" font-size="9" fill="#e2c27d">${p.role}</text>`:''}
+  ${p.alive?'':'<g transform="rotate(-14)"><rect x="-32" y="-14" width="64" height="20" rx="4" fill="#b3142b"/><text y="1" text-anchor="middle" font-size="13" fill="#fff">ВЫБЫЛ</text></g>'}
  ${p.votes?`<circle cx="24" cy="-32" r="11" fill="#c22a3d" stroke="#fff"/><text x="24" y="-28" text-anchor="middle" fill="#fff" font-size="12">${p.votes}</text>`:''}</g>`}
 table.addEventListener('click',e=>{const g=e.target.closest('.p');if(g&&(S.phase==='night'||S.phase==='vote'))send('act',{target:g.dataset.id})});
-let seen,first=true,queue=Promise.resolve();
+let seen,room,queue=Promise.resolve();
 function show(ev){const list=ev.ids.length?ev.ids:[null];list.forEach(id=>queue=queue.then(()=>new Promise(done=>{const i=S.players.findIndex(p=>p.id===id),p=S.players[i];
  const title={kill:`Этой ночью убит ${p&&esc(p.name)}`,exile:`Город изгнал: ${p&&esc(p.name)}`,safe:'Ночь прошла без жертв',skip:'Никто не изгнан'}[ev.type];
  const art=p?`<g class="v" style="transform-origin:0 20px">${bust(i)}</g>`:'<circle class="halo" r="34" fill="none" stroke="#e2c27d" stroke-width="5"/><path d="M-14 0L-4 11L16 -11" stroke="#e2c27d" stroke-width="5" fill="none"/>';
  const extra=ev.type==='kill'?'<circle class="fl" r="60" fill="#e0253a"/><g class="gh" opacity="0"><path d="M-16 20V-10A16 16 0 0 1 16 -10V20L8 13L0 20L-8 13Z" fill="#dff"/></g>':ev.type==='exile'?'<g class="bar" stroke="#9a9ca8" stroke-width="4"><path d="M-36 -48V36M-18 -48V36M0 -48V36M18 -48V36M36 -48V36M-40 -48H40M-40 36H40"/></g>':'';
  fx.className=ev.type;fx.innerHTML=`<svg viewBox="-60 -70 120 120">${art}${extra}</svg><div>${title}</div>`;fx.style.display='flex';
  beep({kill:70,exile:160,safe:600,skip:300}[ev.type]);tg?.HapticFeedback?.notificationOccurred(ev.type==='kill'?'error':'success');setTimeout(()=>{fx.style.display='none';done()},3000)})))}
-function draw(s){S=s;if(!s.me)return;if(game.hidden){menu.hidden=true;game.hidden=false;document.activeElement?.blur();fit();setTimeout(fit,400)}document.body.className=s.phase==='night'?'night':'';
+function draw(s){S=s;if(!s.me)return;if(game.hidden){menu.hidden=true;game.hidden=false;document.activeElement?.blur();fit();setTimeout(fit,400);[150,700,1500].forEach(t=>setTimeout(()=>document.getElementById('head').scrollIntoView({block:'start'}),t))}document.body.className=s.phase==='night'?'night':'';
  if(last!==s.phase){if(last)beep({night:110,day:520,vote:330,end:660}[s.phase]||440);last=s.phase}
  table.innerHTML='<defs><radialGradient id="w" cy=".35"><stop offset="0" stop-color="#8a5236"/><stop offset=".7" stop-color="#43211a"/><stop offset="1" stop-color="#1d0d0c"/></radialGradient></defs><ellipse cx="180" cy="232" rx="112" ry="92" fill="#0009"/><ellipse cx="180" cy="212" rx="106" ry="90" fill="#2a120c"/><ellipse cx="180" cy="200" rx="106" ry="90" fill="url(#w)" stroke="#b98a4a" stroke-width="4"/><ellipse cx="180" cy="200" rx="80" ry="66" fill="#123a32" stroke="#e2c27d66"/><circle class="ring" cx="180" cy="178" r="22" fill="#ffb34733"/><path d="M176 204V186H184V204Z" fill="#e8dcc0"/><path d="M180 171Q188 181 180 185Q172 181 180 171" fill="#ffc45a"/><text x="180" y="244" text-anchor="middle" font-size="30" fill="#e2c27d99">'+(s.phase==='night'?'☾':s.phase==='vote'?'⚖':'♠')+'</text>'+s.players.map((p,i)=>person(p,i,s.players.length)).join('');
  head.innerHTML=`<b>${{lobby:'Комната '+s.code,night:'Ночь',day:'Обсуждение',vote:'Голосование',end:esc(s.winner||'')}[s.phase]}</b><span id="t"></span>`;s.at=Date.now();
  info.innerHTML=s.me.role?`<b class="s">${s.me.info[0]}.</b> ${s.me.info[1]} ${s.me.alive?'':'Вы наблюдаете.'} ${s.me.notes.map(esc).join(', ')}`:`Игроков: ${s.players.length}, для начала нужно 4.`;
+ const last2=[...s.chat].reverse().find(c=>c.sys&&/погиб|изгнал|изгнан/.test(c.text));if(last2&&s.phase!=='lobby')info.innerHTML=`<div style="font-size:17px;color:#ff6b7a">${esc(last2.text)}</div>`+info.innerHTML;
  const open=s.phase==='lobby'||s.phase==='end';
- btns.innerHTML=(s.phase==='lobby'?`<button onclick="send('ready')">Готов</button>${s.host?`<button class="hot" onclick="send('start')">Начать</button>`:''}<button onclick="invite()">Пригласить</button>`:'')+(s.phase==='vote'&&s.me.alive?`<button onclick="send('act',{target:'skip'})">Пропустить ход</button>`:'')+(open?`<button onclick="send('leave')">Выйти</button>`:'')+(open?`<button onclick="mute=!mute;this.textContent=mute?'🔇':'🔊'">${mute?'🔇':'🔊'}</button>`:'');
+ btns.innerHTML=(open?`<button onclick="send('ready')">Готов</button>${s.host?`<button class="hot" onclick="send('start')">Начать</button><button onclick="send('start',{test:true})">Тест на двоих</button>`:''}<button onclick="invite()">Пригласить</button>`:'')+(s.phase==='vote'&&s.me.alive?`<button onclick="send('act',{target:'skip'})">Пропустить ход</button>`:'')+`<button onclick="send('leave')">Выйти</button>`+(open?`<button onclick="mute=!mute;this.textContent=mute?'🔇':'🔊'">${mute?'🔇':'🔊'}</button>`:'');
  log.innerHTML=s.chat.map(c=>c.sys?`<div class="s">${esc(c.text)}</div>`:`<div><b>${esc(c.name)}${c.to==='mafia'?' (мафия)':c.to==='dead'?' (выбывшие)':''}:</b> ${esc(c.text)}</div>`).join('');log.scrollTop=1e6;
- if(first){first=false;seen=s.event?.n}else if(s.event&&s.event.n!==seen){seen=s.event.n;show(s.event)}}
+ const key=s.code+':'+s.event?.n;if(s.code!==room){room=s.code;seen=key}else if(s.event&&key!==seen){seen=key;show(s.event)}}
 function invite(){const text='Заходи в Мафию, код комнаты: '+S.code;if(tg?.initData)tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(location.origin)+'&text='+encodeURIComponent(text));else navigator.clipboard?.writeText(text)}
 setInterval(()=>{const e=document.getElementById('t');if(e&&S.left)e.textContent=Math.max(0,S.left-Math.round((Date.now()-S.at)/1000))+' с'},500);
 </script></html>
